@@ -35,14 +35,42 @@ enables BBR and the low-latency network settings, and prints the server ID
 needed for the license.
 Re-running it upgrades in place.
 
-### Manual download
+### Manual install (download the binary yourself)
 
-Grab the binary for your architecture from the
-[latest release](https://github.com/meran77777/cando1-dist/releases/latest),
-verify its `.sha256`, and install it:
+If you would rather fetch the binary yourself than run the one-line installer,
+download the build for your CPU, put it on `PATH` as `cando1`, and run it:
 
 ```bash
-install -m 0755 cando1-linux-amd64 /usr/local/bin/cando1
+# 1. Pick your CPU's build — run `uname -m` if unsure:
+#      x86_64 → amd64   aarch64 → arm64   armv7l → armv7   armv6l → armv6
+#      i686 → 386   riscv64 → riscv64   ppc64le → ppc64le   s390x → s390x
+ARCH=amd64
+
+# 2. Download the binary and its checksum, then verify:
+base="https://github.com/meran77777/cando1-dist/releases/latest/download"
+curl -fsSL -O "$base/cando1-linux-$ARCH"
+curl -fsSL -O "$base/cando1-linux-$ARCH.sha256"
+sha256sum -c "cando1-linux-$ARCH.sha256"       # must print: cando1-linux-$ARCH: OK
+
+# 3. Install it on PATH as `cando1`:
+sudo install -m 0755 "cando1-linux-$ARCH" /usr/local/bin/cando1
+
+# 4. Open the menu:
+cando1
+```
+
+Running `cando1` with no arguments opens the interactive menu. A manual install
+skips the network tuning the one-line installer applies, so open **Tools →
+Optimize network** in the menu once — it enables BBR and the large socket
+buffers the tunnel (especially the spoof transport) needs.
+
+If you already uploaded the file named just `cando1`, only make it executable
+and move it onto `PATH`:
+
+```bash
+chmod +x cando1
+sudo mv cando1 /usr/local/bin/cando1
+cando1
 ```
 
 ## License
@@ -344,6 +372,47 @@ curl -fsSL https://raw.githubusercontent.com/meran77777/cando1-dist/main/install
 <div dir="rtl">
 
 نصب‌کننده نسخهٔ آمادهٔ برنامه را (با بررسی checksum) دانلود می‌کند، BBR و تنظیمات کم‌تأخیر شبکه را فعال می‌کند و منو را باز می‌کند.
+
+### نصب دستی (اگر خودتان فایل را دانلود می‌کنید)
+
+اگر به‌جای نصب‌کنندهٔ یک‌خطی ترجیح می‌دهید خودتان باینری را بردارید: نسخهٔ متناسب با CPU را دانلود کنید، با نام `cando1` در `PATH` بگذارید و اجرا کنید.
+
+</div>
+
+```bash
+# ۱) build مناسب CPU را انتخاب کنید (در صورت شک: uname -m):
+#      x86_64 → amd64   aarch64 → arm64   armv7l → armv7   armv6l → armv6
+#      i686 → 386   riscv64 → riscv64   ppc64le → ppc64le   s390x → s390x
+ARCH=amd64
+
+# ۲) دانلود باینری و checksum آن، سپس بررسی:
+base="https://github.com/meran77777/cando1-dist/releases/latest/download"
+curl -fsSL -O "$base/cando1-linux-$ARCH"
+curl -fsSL -O "$base/cando1-linux-$ARCH.sha256"
+sha256sum -c "cando1-linux-$ARCH.sha256"        # باید چاپ کند: cando1-linux-$ARCH: OK
+
+# ۳) نصب روی PATH با نام cando1:
+sudo install -m 0755 "cando1-linux-$ARCH" /usr/local/bin/cando1
+
+# ۴) باز کردن منو:
+cando1
+```
+
+<div dir="rtl">
+
+زدن `cando1` بدون هیچ آرگومان، منوی تعاملی را باز می‌کند. در نصب دستی، تنظیماتِ شبکه‌ای که نصب‌کنندهٔ یک‌خطی خودکار اعمال می‌کند انجام نمی‌شود؛ پس یک‌بار از منو **Tools → Optimize network** را بزنید — BBR و بافرهای بزرگِ سوکت که تونل (به‌ویژه ترنسپورت spoof) لازم دارد را فعال می‌کند.
+
+اگر فایل را از قبل با همین نام `cando1` آپلود کرده‌اید، فقط اجازهٔ اجرا بدهید و به `PATH` منتقل کنید:
+
+</div>
+
+```bash
+chmod +x cando1
+sudo mv cando1 /usr/local/bin/cando1
+cando1
+```
+
+<div dir="rtl">
 
 ## لایسنس
 

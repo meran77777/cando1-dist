@@ -69,16 +69,26 @@ locate_binary() {
   [ -n "$arch" ] || warn "unrecognised CPU: $(uname -m)"
 
   # Nothing given: look beside the script, else download from the release.
+  local autolocal=0
   if [ -z "$SRC" ]; then
-    local here; here="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"
-    for cand in "${here}/cando1-linux-${arch}" "${here}/cando1"; do
-      if [ -n "$here" ] && [ -f "$cand" ]; then SRC="$cand"; break; fi
-    done
+    # Only scan the directory of a REAL script file. Under `curl | bash` the
+    # script has no source path, so ${BASH_SOURCE[0]:-$0} is the shell itself
+    # and its dirname is the current directory -- scanning that would silently
+    # install a stray cando1 binary left in the working directory instead of
+    # downloading the latest release (a confusing way to end up on an old
+    # version). When piped, skip the scan and download.
+    local self="${BASH_SOURCE[0]:-}"
+    if [ -n "$self" ] && [ -f "$self" ]; then
+      local here; here="$(cd "$(dirname "$self")" 2>/dev/null && pwd || true)"
+      for cand in "${here}/cando1-linux-${arch}" "${here}/cando1"; do
+        if [ -n "$here" ] && [ -f "$cand" ]; then SRC="$cand"; autolocal=1; break; fi
+      done
+    fi
   fi
   if [ -z "$SRC" ]; then
     [ -n "$arch" ] || die "unsupported CPU: $(uname -m)"
     SRC="https://github.com/${DIST_REPO}/releases/latest/download/cando1-linux-${arch}"
-    info "no binary given; using the latest release"
+    info "no binary given; downloading the latest release"
   fi
 
   case "$SRC" in
@@ -101,6 +111,13 @@ locate_binary() {
       ;;
     *)
       [ -f "$SRC" ] || die "no such file: $SRC"
+      if [ "$autolocal" = "1" ]; then
+        warn "using the cando1 binary found next to this script ($SRC) — NOT downloading the latest release"
+        warn "to install the latest instead, remove that file or pass the URL, e.g.:"
+        warn "  sudo bash install.sh https://github.com/${DIST_REPO}/releases/latest/download/cando1-linux-${arch}"
+      else
+        info "installing from the given file: $SRC (not downloading the latest release)"
+      fi
       ;;
   esac
 
@@ -160,6 +177,25 @@ SYSCTL
   fi
 }
 
+# --- machine identity -------------------------------------------------------
+# The cando1 server id (used for licensing) is derived from /etc/machine-id
+# first. A missing/uninitialised one makes the id ride a weaker, less stable
+# source; and an id inherited from a cloned image is SHARED with every clone,
+# so one license then covers them all. A valid-but-cloned id looks normal and
+# cannot be spotted here, but the clearly-broken cases can -- flag them and
+# point at the fix. Never regenerate it automatically: that would change the id
+# of an already-licensed server and break its license.
+check_machine_id() {
+  [ "$(uname -s)" = "Linux" ] || return 0
+  local mid; mid="$(tr -d '[:space:]' < /etc/machine-id 2>/dev/null || true)"
+  if [ -n "$mid" ] && [ "$mid" != "uninitialized" ] && printf '%s' "$mid" | grep -qvE '^0+$'; then
+    return 0   # a normal-looking machine-id
+  fi
+  warn "this server has no stable /etc/machine-id (value: '${mid:-missing}')."
+  warn "the cando1 server id may be unstable or shared with other servers. fix it:"
+  warn "  sudo systemd-machine-id-setup && sudo ln -sf /etc/machine-id /var/lib/dbus/machine-id"
+}
+
 finish() {
   echo
   info "installed:"
@@ -167,6 +203,9 @@ finish() {
   echo
   echo "  This server's id (needed to get a license):"
   echo "    $("$BIN" id 2>/dev/null || echo '?')"
+  echo "  (the id is tied to this machine. If you cloned this server from an"
+  echo "   image, regenerate /etc/machine-id before licensing so it is unique:"
+  echo "   sudo systemd-machine-id-setup && sudo ln -sf /etc/machine-id /var/lib/dbus/machine-id)"
   echo
   if ! "$BIN" license >/dev/null 2>&1; then
     echo "  Next: send that id to your supplier, then run"
@@ -186,6 +225,7 @@ main() {
   locate_binary
   install_binary
   apply_bbr
+  check_machine_id
   finish
 }
 
