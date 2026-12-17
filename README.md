@@ -98,6 +98,13 @@ last week before expiry. The key is checked offline, so no license server
 has to be reachable. It is stored at `/etc/cando1/license.key`, or set
 `CANDO1_LICENSE` in the environment instead.
 
+The id is derived from this machine's `/etc/machine-id` **and** its primary
+network MAC, so it stays distinct even on VPS panels (such as Virtualizor)
+that clone one template and leave every VM the same `machine-id` — the MAC
+keeps each server's id unique. Upgrading from an older build can therefore
+show a new id; licenses issued against the old id keep working, and any new
+license binds to the id `cando1 id` prints now.
+
 If a server's clock is badly wrong the license can look expired — see the
 clock note under Diagnostics.
 
@@ -427,6 +434,8 @@ cando1 license                 # وضعیت و تاریخ انقضا
 ```
 
 <div dir="rtl">
+
+شناسهٔ سرور از `/etc/machine-id` **و** مکِ کارت شبکهٔ اصلی ساخته می‌شود، پس حتی روی پنل‌هایی مثل Virtualizor که از یک تمپلیت کلون می‌سازند و machine-id همهٔ ماشین‌ها یکسان درمی‌آید، باز هم یکتا می‌ماند — چون مکِ هر VM فرق دارد. به همین دلیل بعد از آپدیت از نسخهٔ قدیمی ممکن است شناسه تغییر کند؛ لایسنس‌هایی که برای شناسهٔ قبلی صادر شده‌اند همچنان کار می‌کنند و لایسنس جدید به همان شناسه‌ای بسته می‌شود که `cando1 id` الان نشان می‌دهد.
 
 ## راه‌اندازی تونل در دو قدم
 
